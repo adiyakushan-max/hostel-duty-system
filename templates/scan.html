@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hostel Duty Attendance</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; text-align: center; }
+        .container { max-width: 400px; background: white; margin: 30px auto; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: #2c3e50; margin-bottom: 5px; }
+        .duty-badge { background-color: #3498db; color: white; padding: 5px 15px; border-radius: 20px; display: inline-block; font-weight: bold; margin-bottom: 20px; }
+        input[type="text"] { width: 100%; padding: 12px; margin: 15px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 16px; text-align: center; }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        .btn-fp { background-color: #27ae60; color: white; }
+        .btn-fp:hover { background-color: #219653; }
+        .status-msg { margin-top: 20px; font-weight: bold; font-size: 16px; color: #e74c3c; }
+        .success { color: #27ae60; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Hostel Duty Tracker</h2>
+    <div class="duty-badge" id="dutyName">{{ duty }}</div>
+    
+    <p>කරුණාකර ඔබගේ Staff ID එක ඇතුළත් කරන්න:</p>
+    <input type="text" id="staffId" placeholder="උදා: ST001" required>
+
+    <!-- පෝන් එකේ Fingerprint Scanner එක ක්‍රියාත්මක කරන බොත්තම -->
+    <button type="button" class="btn btn-fp" onclick="verifyFingerprint()">
+        ☝ ඇඟිලි සලකුණ තබා ස්කෑන් කරන්න
+    </button>
+
+    <div id="statusMessage" class="status-msg"></div>
+</div>
+
+<script>
+function verifyFingerprint() {
+    let staffId = document.getElementById('staffId').value.trim();
+    let dutyName = document.getElementById('dutyName').innerText;
+    let statusMsg = document.getElementById('statusMessage');
+
+    if (!staffId) {
+        statusMsg.innerText = "❌ කරුණාකර මුලින්ම Staff ID එක ඇතුළත් කරන්න!";
+        statusMsg.className = "status-msg";
+        return;
+    }
+
+    statusMsg.style.color = "#3498db";
+    statusMsg.innerText = "🔄 ඇඟිලි සලකුණ පරීක්ෂා කරමින් පවතී...";
+
+    // මෙතනදී තමයි පෝන් එකේ ලයිව් Fingerprint Biometrics වැඩ කරන්නේ. 
+    // දැනට අපි සරල Simulation එකක් කරමු (සර්වර් එකට ඩේටා යවනවා)
+    setTimeout(() => {
+        fetch('/submit_attendance', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ staff_id: staffId, duty: dutyName })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                statusMsg.innerHTML = `✅ <b>${data.message}</b><br><small>වෙලාව: ${data.time}</small>`;
+                statusMsg.className = "status-msg success";
+            } else {
+                statusMsg.innerText = "❌ ඇටෙන්ඩන්ස් මාර්ක් කිරීම අසාර්ථකයි!";
+                statusMsg.className = "status-msg";
+            }
+        })
+        .catch(err => {
+            statusMsg.innerText = "❌ සර්වර් එක සම්බන්ධ කරගත නොහැක!";
+        });
+    }, 1500); // තත්පර 1.5 කින් ෆින්ගර්ප්‍රින්ට් එක චෙක් වෙනවා වගේ පෙන්වීමට
+}
+</script>
+
+</body>
+</html>
